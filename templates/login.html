@@ -51,7 +51,7 @@
             <form action="{{ url_for('admin_login') if is_admin_login else url_for('login') }}" method="POST" class="form-stack">
                 <div class="form-group">
                     <label for="email">{% if is_admin_login %}Admin Email Address{% else %}Email Address{% endif %}</label>
-                    <input type="email" id="email" name="email" placeholder="{% if is_admin_login %}admin@runbhoomi.com{% else %}you@example.com{% endif %}" required>
+                    <input type="email" id="email" name="email" placeholder="{% if is_admin_login %}Enter admin email{% else %}you@example.com{% endif %}" required>
                 </div>
 
                 <div class="form-group">
@@ -63,23 +63,6 @@
                     {% if is_admin_login %}Login to Admin Panel{% else %}Login{% endif %}
                 </button>
             </form>
-
-            <!-- Demo Accounts Box (Helpful for College Viva) -->
-            <div class="demo-box">
-                <p class="demo-title">Demo Accounts for Quick Testing:</p>
-                <div class="demo-grid">
-                    <div>
-                        <strong>Student User:</strong><br>
-                        <code>student@runbhoomi.com</code><br>
-                        Password: <code>student123</code>
-                    </div>
-                    <div>
-                        <strong>Admin:</strong><br>
-                        <code>admin@runbhoomi.com</code><br>
-                        Password: <code>admin123</code>
-                    </div>
-                </div>
-            </div>
 
             <p class="auth-footer">
                 New to Runbhoomi? <a href="{{ url_for('register') }}">Create an account</a>
