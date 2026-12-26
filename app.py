@@ -104,17 +104,19 @@ def init_db():
         )
     """)
 
-    # Insert default Admin account if no admin exists yet.
+    # Insert default Admin account using environment variables (safe for GitHub/Render).
+    admin_email = os.environ.get("ADMIN_EMAIL", "maheshbellale02@gmail.com").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
     admin_exists = cursor.execute(
-        "SELECT id FROM users WHERE email = ?", ("admin@runbhoomi.com",)
+        "SELECT id FROM users WHERE email = ?", (admin_email,)
     ).fetchone()
     if not admin_exists:
         cursor.execute(
             "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
             (
                 "Admin User",
-                "admin@runbhoomi.com",
-                generate_password_hash("admin123"),
+                admin_email,
+                generate_password_hash(admin_password),
                 "admin",
             ),
         )

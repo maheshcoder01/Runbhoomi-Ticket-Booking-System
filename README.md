@@ -55,7 +55,7 @@ When you run `app.py` for the first time, the database is created automatically 
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Admin** | `admin@runbhoomi.com` | `admin123` |
+| **Admin** | `maheshbellale02@gmail.com` | Set via `ADMIN_PASSWORD` env var (local default: `admin123`) |
 | **Student User** | `student@runbhoomi.com` | `student123` |
 
 ---
