@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Tickets | Runbhoomi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-badge">RB</span>
+                <span>Runbhoomi</span>
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link">Events</a>
+                <a href="{{ url_for('my_tickets') }}" class="nav-link active">My Tickets</a>
+                {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link nav-admin">Admin Panel</a>
+                {% endif %}
+                <span class="nav-user">Hi, {{ session.get('user_name') }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="container section">
+        <div class="section-header">
+            <div>
+                <h1>My Booked Tickets</h1>
+                <p class="muted">View, download, or cancel your bookings below.</p>
+            </div>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">+ Book Another Ticket</a>
+        </div>
+
+        {% if bookings %}
+            <div class="tickets-list">
+                {% for booking in bookings %}
+                    <div class="ticket-card {% if booking['booking_status'] == 'Cancelled' %}ticket-cancelled{% endif %} {% if new_ticket_id == booking['ticket_id'] %}ticket-highlight{% endif %}">
+                        <div class="ticket-left">
+                            <div class="ticket-top-row">
+                                <span class="ticket-id">{{ booking['ticket_id'] }}</span>
+                                <span class="status-badge {% if booking['booking_status'] == 'Confirmed' %}status-confirmed{% else %}status-cancelled{% endif %}">
+                                    {{ booking['booking_status'] }}
+                                </span>
+                                <span class="category-badge cat-{{ booking['event_category'].lower().replace(' ', '-') }}">
+                                    {{ booking['event_category'] }}
+                                </span>
+                            </div>
+
+                            <h3>{{ booking['event_title'] }}</h3>
+
+                            <div class="ticket-details-grid">
+                                <div>
+                                    <span class="detail-label">Venue</span>
+                                    <strong>{{ booking['event_venue'] }}</strong>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Date &amp; Time</span>
+                                    <strong>{{ booking['event_date'] }} | {{ booking['event_time'] }}</strong>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Seats ({{ booking['seats_booked'] }})</span>
+                                    <strong>{{ booking['seat_numbers'] }}</strong>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Payment</span>
+                                    <strong>{{ booking['payment_method'] }} ({{ booking['payment_status'] }})</strong>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Booked On</span>
+                                    <strong>{{ booking['booked_at'] }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ticket-right">
+                            <div class="ticket-price-box">
+                                <span class="detail-label">Total Paid</span>
+                                <div class="ticket-amount">₹{{ "%.2f"|format(booking['total_price']) }}</div>
+                            </div>
+
+                            <div class="ticket-actions">
+                                <a href="{{ url_for('download_ticket', ticket_id=booking['ticket_id']) }}" class="btn btn-outline btn-sm btn-block">
+                                    Download Ticket
+                                </a>
+
+                                {% if booking['booking_status'] == 'Confirmed' %}
+                                    <form
+                                        action="{{ url_for('cancel_ticket', booking_id=booking['id']) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Cancel ticket {{ booking['ticket_id'] }}? Your seat(s) will be returned to the database.');"
+                                    >
+                                        <button type="submit" class="btn btn-danger btn-sm btn-block">
+                                            Cancel Ticket
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="muted small-text">Seat(s) returned</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No tickets booked yet</h3>
+                <p>Explore upcoming Movies, Trains, Buses, and College Events to book your first ticket.</p>
+                <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Events</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <p><strong>Runbhoomi Ticket Booking System</strong> &mdash; Final Year College Project</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

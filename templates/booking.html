@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Seats - {{ event['title'] }} | Runbhoomi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-badge">RB</span>
+                <span>Runbhoomi</span>
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link">Events</a>
+                <a href="{{ url_for('my_tickets') }}" class="nav-link">My Tickets</a>
+                {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link nav-admin">Admin Panel</a>
+                {% endif %}
+                <span class="nav-user">Hi, {{ session.get('user_name') }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="container section">
+        <a href="{{ url_for('index') }}" class="back-link">&larr; Back to All Events</a>
+
+        <!-- Progress Steps Indicator -->
+        <div class="steps-bar">
+            <div class="step active" id="stepIndicator1">1. Select Seats</div>
+            <div class="step-line"></div>
+            <div class="step" id="stepIndicator2">2. Payment Simulation</div>
+            <div class="step-line"></div>
+            <div class="step" id="stepIndicator3">3. Ticket Confirmed</div>
+        </div>
+
+        <div class="booking-layout">
+            <!-- Left Column: Seat Map & Payment Form -->
+            <div class="booking-panel">
+                <form action="{{ url_for('confirm_booking') }}" method="POST" id="bookingForm">
+                    <input type="hidden" name="event_id" value="{{ event['id'] }}">
+                    <input type="hidden" name="selected_seats" id="selectedSeatsInput" value="">
+                    <input type="hidden" name="payment_method" id="paymentMethodInput" value="UPI">
+
+                    <!-- STEP 1: Interactive Seat Selection -->
+                    <section id="seatSelectionStep">
+                        <div class="panel-header">
+                            <h2>Select Your Seats</h2>
+                            <p class="muted">Click on available seats below to select or deselect them.</p>
+                        </div>
+
+                        <div class="screen-indicator">
+                            {% if event['category'] == 'Movie' %}
+                                SCREEN THIS WAY
+                            {% elif event['category'] in ('Train', 'Bus') %}
+                                FRONT / DRIVER SIDE
+                            {% else %}
+                                STAGE / FRONT SIDE
+                            {% endif %}
+                        </div>
+
+                        <!-- Seat Legend -->
+                        <div class="seat-legend">
+                            <span><i class="legend-box available"></i> Available</span>
+                            <span><i class="legend-box selected"></i> Selected</span>
+                            <span><i class="legend-box booked"></i> Already Booked</span>
+                        </div>
+
+                        <!-- Seat Grid -->
+                        <div class="seat-grid" data-price="{{ event['price'] }}">
+                            {% for seat in seat_labels %}
+                                {% if seat in booked_seats %}
+                                    <button type="button" class="seat booked" disabled title="Already Booked">
+                                        {{ seat }}
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="seat available" data-seat="{{ seat }}" title="Seat {{ seat }}">
+                                        {{ seat }}
+                                    </button>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="step-actions">
+                            <button type="button" id="proceedToPaymentBtn" class="btn btn-primary btn-lg" disabled>
+                                Proceed to Payment
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- STEP 2: Fake Payment Simulation (Card / UPI) -->
+                    <section id="paymentStep" class="hidden">
+                        <div class="panel-header">
+                            <h2>Payment Simulation</h2>
+                            <p class="muted">Demo payment page for college project. No real money is deducted.</p>
+                        </div>
+
+                        <div class="payment-tabs">
+                            <button type="button" class="pay-tab active" data-method="UPI">UPI Payment</button>
+                            <button type="button" class="pay-tab" data-method="Card">Credit / Debit Card</button>
+                        </div>
+
+                        <!-- UPI Option -->
+                        <div id="upiFields" class="payment-box">
+                            <div class="form-group">
+                                <label for="upiId">Enter UPI ID</label>
+                                <input type="text" id="upiId" placeholder="example@upi" value="student@upi">
+                                <small class="muted">Accepted demo UPI ID format: name@bank (e.g., rahul@okaxis)</small>
+                            </div>
+                        </div>
+
+                        <!-- Card Option -->
+                        <div id="cardFields" class="payment-box hidden">
+                            <div class="form-group">
+                                <label for="cardName">Cardholder Name</label>
+                                <input type="text" id="cardName" placeholder="Name on card" value="{{ session.get('user_name', '') }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="cardNumber">Card Number (16 digits)</label>
+                                <input type="text" id="cardNumber" maxlength="19" placeholder="4532 1234 5678 9010" value="4532 1234 5678 9010">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="cardExpiry">Expiry (MM/YY)</label>
+                                    <input type="text" id="cardExpiry" maxlength="5" placeholder="08/29" value="08/29">
+                                </div>
+                                <div class="form-group">
+                                    <label for="cardCvv">CVV</label>
+                                    <input type="password" id="cardCvv" maxlength="3" placeholder="123" value="123">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="step-actions">
+                            <button type="button" id="backToSeatsBtn" class="btn btn-outline">&larr; Change Seats</button>
+                            <button type="submit" id="confirmPayBtn" class="btn btn-success btn-lg">
+                                Pay ₹<span id="payBtnAmount">0</span> &amp; Confirm Ticket
+                            </button>
+                        </div>
+
+                        <!-- Simulated Processing Banner -->
+                        <div id="paymentProcessing" class="processing-box hidden">
+                            <span class="spinner"></span>
+                            <span>Processing payment securely... Please wait.</span>
+                        </div>
+                    </section>
+                </form>
+            </div>
+
+            <!-- Right Column: Sticky Booking Summary -->
+            <aside class="summary-card">
+                <span class="category-badge cat-{{ event['category'].lower().replace(' ', '-') }}">
+                    {{ event['category'] }}
+                </span>
+                <h3>{{ event['title'] }}</h3>
+                <ul class="summary-meta">
+                    <li><strong>Venue:</strong> {{ event['venue'] }}</li>
+                    <li><strong>Date:</strong> {{ event['event_date'] }}</li>
+                    <li><strong>Time:</strong> {{ event['event_time'] }}</li>
+                    <li><strong>Price / Seat:</strong> ₹{{ "%.2f"|format(event['price']) }}</li>
+                </ul>
+
+                <hr>
+
+                <div class="summary-line">
+                    <span>Selected Seats:</span>
+                    <strong id="summarySeatsText">None</strong>
+                </div>
+                <div class="summary-line">
+                    <span>Seat Count:</span>
+                    <strong id="summarySeatCount">0</strong>
+                </div>
+                <div class="summary-line total-line">
+                    <span>Total Amount:</span>
+                    <strong>₹<span id="summaryTotalPrice">0.00</span></strong>
+                </div>
+
+                <div class="summary-note">
+                    After simulated payment succeeds, your unique <strong>RB-XXXX</strong> ticket ID will be generated instantly.
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

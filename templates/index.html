@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Runbhoomi | Ticket Booking System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-badge">RB</span>
+                <span>Runbhoomi</span>
+            </a>
+
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link active">Events</a>
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('my_tickets') }}" class="nav-link">My Tickets</a>
+                    {% if session.get('role') == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="nav-link nav-admin">Admin Panel</a>
+                    {% endif %}
+                    <span class="nav-user">Hi, {{ session.get('user_name') }}</span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="nav-link">Login</a>
+                    <a href="{{ url_for('admin_login') }}" class="nav-link nav-admin">Admin Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages (Success / Error / Info) -->
+    <div class="container flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="container hero-content">
+            <span class="hero-tag">All-in-One Booking Portal</span>
+            <h1>Book Movies, Trains, Buses &amp; College Events in Seconds</h1>
+            <p>Simple, fast seat selection with instant <strong>RB-XXXX</strong> e-ticket generation and easy ticket cancellation.</p>
+
+            <!-- Search Bar Form -->
+            <form action="{{ url_for('index') }}" method="GET" class="search-bar">
+                <input
+                    type="text"
+                    name="search"
+                    id="eventSearchInput"
+                    placeholder="Search by event name, venue, or category..."
+                    value="{{ search_query }}"
+                >
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                <button type="submit" class="btn btn-primary">Search</button>
+                {% if search_query or selected_category != 'All' %}
+                    <a href="{{ url_for('index') }}" class="btn btn-outline btn-light">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+    </header>
+
+    <!-- Main Events Section -->
+    <main class="container section">
+        <div class="section-header">
+            <div>
+                <h2>Upcoming Events &amp; Trips</h2>
+                <p class="muted">Showing {{ events|length }} of {{ total_events_count }} available listings</p>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="filter-pills">
+                {% for cat in categories %}
+                    <a
+                        href="{{ url_for('index', category=cat, search=search_query) }}"
+                        class="pill {% if selected_category == cat %}active{% endif %}"
+                    >
+                        {{ cat }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Event Cards Grid -->
+        {% if events %}
+            <div class="events-grid" id="eventsGrid">
+                {% for event in events %}
+                    {% set cat_slug = event['category'].lower().replace(' ', '-') %}
+                    <article class="event-card" data-title="{{ event['title']|lower }}" data-category="{{ event['category']|lower }}">
+                        <div class="card-top">
+                            <span class="category-badge cat-{{ cat_slug }}">{{ event['category'] }}</span>
+                            <span class="price-tag">₹{{ "%.0f"|format(event['price']) }}</span>
+                        </div>
+
+                        <h3 class="event-title">{{ event['title'] }}</h3>
+                        <p class="event-desc">{{ event['description'] or 'Book your seats early for the best spot.' }}</p>
+
+                        <ul class="event-meta">
+                            <li><strong>Venue:</strong> {{ event['venue'] }}</li>
+                            <li><strong>Date:</strong> {{ event['event_date'] }} &bull; {{ event['event_time'] }}</li>
+                            <li>
+                                <strong>Seats:</strong>
+                                <span class="seat-count {% if event['available_seats'] == 0 %}sold-out{% elif event['available_seats'] <= 10 %}low-seats{% endif %}">
+                                    {{ event['available_seats'] }} / {{ event['total_seats'] }} available
+                                </span>
+                            </li>
+                        </ul>
+
+                        <div class="card-footer">
+                            {% if event['available_seats'] > 0 %}
+                                <a href="{{ url_for('booking_page', event_id=event['id']) }}" class="btn btn-primary btn-block">
+                                    Select Seats &amp; Book
+                                </a>
+                            {% else %}
+                                <button class="btn btn-disabled btn-block" disabled>Sold Out</button>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No events found</h3>
+                <p>Try a different search keyword or select "All" categories.</p>
+                <a href="{{ url_for('index') }}" class="btn btn-primary">Show All Events</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-content">
+            <p><strong>Runbhoomi Ticket Booking System</strong> &mdash; Final Year College Project</p>
+            <p class="muted">Built with HTML, CSS, JavaScript, Python Flask &amp; SQLite</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
